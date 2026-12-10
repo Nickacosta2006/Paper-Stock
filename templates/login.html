@@ -1,0 +1,35 @@
+{% extends 'base.html' %}
+
+{% block titulo %}Iniciar sesión{% endblock %}
+
+{% block cuerpo %}
+<button type="button" class="boton-modo boton-modo-flotante" aria-label="Cambiar modo oscuro">
+    <i class="bi bi-moon-stars-fill"></i>
+</button>
+
+<div class="contenedor-formulario">
+    <form action="{{ url_for('login') }}" method="POST" class="formulario">
+        <h2>Iniciar Sesión</h2>
+
+        <input type="email" name="correo" placeholder="Correo"
+               autocomplete="username" required>
+
+        <input type="password" name="password" placeholder="Contraseña"
+               autocomplete="current-password" required>
+
+        <button type="submit" class="btn btn-primary w-100">
+            <i class="bi bi-box-arrow-in-right"></i>
+            Ingresar
+        </button>
+
+        {% if registro_disponible %}
+        <a href="{{ url_for('registro') }}" class="btn btn-success w-100">
+            <i class="bi bi-person-plus-fill"></i>
+            Crear una cuenta
+        </a>
+        {% else %}
+        <p class="aviso"></p>
+        {% endif %}
+    </form>
+</div>
+{% endblock %}

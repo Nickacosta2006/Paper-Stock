@@ -1,0 +1,115 @@
+{% extends 'layout.html' %}
+{%- from 'campo_sku.html' import campo_sku -%}
+
+{% block titulo %}Editar producto{% endblock %}
+
+{% block contenido %}
+<div class="row justify-content-center">
+    <div class="col-xl-9">
+        <div class="card shadow-lg border-0 rounded-4">
+            <div class="card-header bg-warning">
+                <h3 class="mb-0">
+                    <i class="bi bi-pencil-square"></i>
+                    Editar Producto
+                </h3>
+            </div>
+
+            <div class="card-body">
+                {% if error == 'sku_duplicado' %}
+                <div class="alert alert-warning" role="alert">
+                    <i class="bi bi-exclamation-triangle-fill"></i>
+                    Ese código (SKU) ya pertenece a otro producto. Revisa el código escaneado o escríbelo de nuevo.
+                </div>
+                {% endif %}
+
+                <form method="POST">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Nombre del Producto</label>
+                            <input type="text" class="form-control" name="nombre"
+                                   value="{{ producto[1] }}" required>
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Categoría</label>
+                            <select class="form-select" name="categoria" required>
+                                {% for categoria in ['Útiles Escolares', 'Útiles Técnicos', 'Juguetería', 'Tecnología'] %}
+                                <option value="{{ categoria }}" {{ 'selected' if producto[2] == categoria }}>
+                                    {{ categoria }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Precio</label>
+                            <input type="number" class="form-control" step="0.01" name="precio"
+                                   value="{{ producto[3] }}" required>
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">SKU</label>
+                            {{ campo_sku(producto[4]) }}
+                        </div>
+
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">Cantidad en Stock</label>
+                            <div class="stock-stepper">
+                                <input type="number" class="form-control" id="cantidadStock"
+                                       name="cantidad_stock" value="{{ producto[5] }}" min="0"
+                                       readonly tabindex="-1">
+
+                                <div class="flechas">
+                                    <button type="button" id="stockSubir" aria-label="Sumar una unidad">
+                                        <i class="bi bi-chevron-up"></i>
+                                    </button>
+                                    <button type="button" id="stockBajar" aria-label="Restar una unidad">
+                                        <i class="bi bi-chevron-down"></i>
+                                    </button>
+                                </div>
+
+                                <span id="stockCambio" class="stock-cambio badge bg-secondary">0</span>
+                            </div>
+                            <div class="form-text">
+                                Usa las flechas; mantenlas presionadas para subir o bajar rápido.
+                            </div>
+                        </div>
+
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">Stock Mínimo</label>
+                            <input type="number" class="form-control" name="stock_minimo"
+                                   value="{{ producto[6] }}" min="0" required>
+                        </div>
+
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">Ubicación</label>
+                            <input type="text" class="form-control" name="ubicacion"
+                                   value="{{ producto[7] }}" required>
+                        </div>
+                    </div>
+
+                    <hr>
+
+                    <div class="d-flex justify-content-between">
+                        <a href="{{ url_for('productos') }}" class="btn btn-secondary">
+                            <i class="bi bi-arrow-left"></i>
+                            Cancelar
+                        </a>
+
+                        <button type="submit" class="btn btn-success">
+                            <i class="bi bi-check-circle-fill"></i>
+                            Guardar Cambios
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block volver %}{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/stock.js') }}"></script>
+{% endblock %}

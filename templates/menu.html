@@ -1,0 +1,21 @@
+{% from 'modulos.html' import modulos %}
+{% set solo_admin = ['proveedores', 'clientes', 'reportes', 'usuarios'] %}
+<div class="card shadow">
+    <div class="card-header bg-primary text-white">
+        <i class="bi bi-list"></i>
+        Menú
+    </div>
+
+    <div class="list-group list-group-flush">
+        {% for ruta, nombre, icono, rutas in modulos %}
+        {% if rol == "administrador" or ruta not in solo_admin %}
+        {% set activo = request.endpoint in rutas %}
+        <a href="{{ url_for(ruta) }}"
+           class="list-group-item list-group-item-action {{ 'active' if activo }}">
+            <i class="bi {{ icono }} {{ '' if activo else 'text-primary' }}"></i>
+            {{ nombre }}
+        </a>
+        {% endif %}
+        {% endfor %}
+    </div>
+</div>

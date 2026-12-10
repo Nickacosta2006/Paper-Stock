@@ -1,0 +1,121 @@
+{% if alertas_stock %}
+{% set total = alertas_stock|length %}
+
+<div class="ps-alerta-wrap" id="psAlertaWrap"
+     data-firma="{% for a in alertas_stock %}{{ a.nombre }}:{{ a.stock }};{% endfor %}">
+
+    <div class="ps-alerta" id="psAlerta" role="alert" aria-live="polite" hidden>
+
+        <div class="ps-alerta-cabecera">
+
+            <div class="ps-alerta-icono">
+                <i class="bi bi-box-seam-fill"></i>
+                <span class="ps-alerta-signo"><i class="bi bi-exclamation-lg"></i></span>
+            </div>
+
+            <div class="ps-alerta-titulo">
+                <strong>Stock bajo</strong>
+                <small>{{ total }} producto{{ 's' if total != 1 else '' }} por reabastecer</small>
+            </div>
+
+            <button type="button" class="ps-alerta-cerrar" id="psAlertaCerrar" aria-label="Cerrar aviso">
+                <i class="bi bi-x-lg"></i>
+            </button>
+
+        </div>
+
+        <ul class="ps-alerta-lista">
+
+            {% for a in alertas_stock[:4] %}
+
+            {% set pct = ((a.stock / a.minimo) * 100) if a.minimo and a.minimo > 0 else 0 %}
+            {% set pct = [[pct, 100]|min, 0]|max %}
+
+            <li>
+                <div class="ps-alerta-fila">
+                    <span class="ps-alerta-nombre">{{ a.nombre }}</span>
+                    <span class="ps-alerta-cant {{ 'agotado' if a.stock <= 0 else '' }}">
+                        {% if a.stock <= 0 %}Agotado{% else %}{{ a.stock }} / mín. {{ a.minimo }}{% endif %}
+                    </span>
+                </div>
+                <div class="ps-alerta-barra {{ 'agotado' if a.stock <= 0 else '' }}">
+                    <span style="width: {{ pct|round|int }}%"></span>
+                </div>
+            </li>
+
+            {% endfor %}
+
+        </ul>
+
+        {% if total > 4 %}
+        <div class="ps-alerta-mas">y {{ total - 4 }} más…</div>
+        {% endif %}
+
+        <a class="ps-alerta-btn" href="{{ url_for('inventario', stock_bajo=1) }}">
+            <i class="bi bi-clipboard-data-fill"></i>
+            Ver inventario
+        </a>
+
+    </div>
+
+    <button type="button" class="ps-campana" id="psCampana" aria-label="Ver avisos de stock bajo">
+        <i class="bi bi-bell-fill"></i>
+        <span class="ps-campana-num">{{ total }}</span>
+    </button>
+
+</div>
+
+<script>
+(function () {
+
+    const wrap = document.getElementById("psAlertaWrap");
+    if (!wrap) return;
+
+    const caja = document.getElementById("psAlerta");
+    const campana = document.getElementById("psCampana");
+    const cerrar = document.getElementById("psAlertaCerrar");
+    const firma = wrap.dataset.firma;
+    const CLAVE = "ps_alerta_stock_vista";
+
+    let temporizador = null;
+
+    function abrir() {
+        caja.hidden = false;
+        requestAnimationFrame(function () { caja.classList.add("visible"); });
+        campana.classList.remove("pulso");
+        clearTimeout(temporizador);
+        temporizador = setTimeout(cerrarAviso, 12000);
+    }
+
+    function cerrarAviso() {
+        clearTimeout(temporizador);
+        caja.classList.remove("visible");
+        setTimeout(function () { caja.hidden = true; }, 300);
+        campana.classList.add("pulso");
+        try { sessionStorage.setItem(CLAVE, firma); } catch (e) {}
+    }
+
+    campana.addEventListener("click", function () {
+        if (caja.hidden) { abrir(); } else { cerrarAviso(); }
+    });
+
+    cerrar.addEventListener("click", cerrarAviso);
+
+    caja.addEventListener("mouseenter", function () { clearTimeout(temporizador); });
+    caja.addEventListener("mouseleave", function () {
+        temporizador = setTimeout(cerrarAviso, 6000);
+    });
+
+    let vista = null;
+    try { vista = sessionStorage.getItem(CLAVE); } catch (e) {}
+
+    if (vista !== firma) {
+        abrir();
+    } else {
+        campana.classList.add("pulso");
+    }
+
+})();
+</script>
+
+{% endif %}

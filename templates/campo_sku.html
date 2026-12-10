@@ -1,0 +1,151 @@
+{% macro campo_sku(valor='') %}
+
+<div class="input-group sku-grupo">
+
+    <input
+        type="text"
+        name="sku"
+        id="skuInput"
+        class="form-control"
+        value="{{ valor }}"
+        placeholder="Escanea o escribe el código"
+        autocomplete="off"
+        required>
+
+    <button type="button" class="btn btn-primary" id="btnEscanearSku" title="Escanear código de barras">
+        <i class="bi bi-camera-fill"></i>
+        Escanear
+    </button>
+
+</div>
+
+<div class="form-text" id="skuAyuda">
+    ¿El código no se lee bien? Escribe los números.
+</div>
+
+<div class="sku-panel" id="panelEscanerSku" hidden>
+
+    <div id="lectorSku"></div>
+
+    <div id="skuMensaje" class="sku-mensaje">
+        Apunta la cámara al código de barras del producto.
+    </div>
+
+    <button type="button" class="btn btn-outline-secondary btn-sm mt-2" id="btnCerrarEscanerSku">
+        <i class="bi bi-x-circle"></i>
+        Cerrar cámara
+    </button>
+
+</div>
+
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+
+<script>
+(function () {
+
+    const input = document.getElementById("skuInput");
+    const btnEscanear = document.getElementById("btnEscanearSku");
+    const btnCerrar = document.getElementById("btnCerrarEscanerSku");
+    const panel = document.getElementById("panelEscanerSku");
+    const mensaje = document.getElementById("skuMensaje");
+    const ayuda = document.getElementById("skuAyuda");
+
+    let escaner = null;
+    let leido = false;
+
+    function decir(texto, tipo) {
+        mensaje.textContent = texto;
+        mensaje.className = "sku-mensaje" + (tipo ? " " + tipo : "");
+    }
+
+    function detener() {
+
+        const actual = escaner;
+        escaner = null;
+        panel.hidden = true;
+
+        if (!actual) return Promise.resolve();
+
+        return actual.stop()
+            .then(function () { actual.clear(); })
+            .catch(function () {});
+    }
+
+    function alLeer(texto) {
+
+        if (leido) return;
+        leido = true;
+
+        const codigo = String(texto).trim();
+
+        input.value = codigo;
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+
+        if (navigator.vibrate) navigator.vibrate(120);
+
+        ayuda.textContent = "Código leído: " + codigo +
+            ". Si no es correcto, edítalo directamente en la casilla.";
+
+        detener();
+    }
+
+    function iniciar() {
+
+        if (escaner) return;
+
+        leido = false;
+        panel.hidden = false;
+        panel.scrollIntoView({ behavior: "smooth", block: "center" });
+
+        if (!window.isSecureContext || !navigator.mediaDevices) {
+            decir("La cámara solo funciona con conexión segura (https). " +
+                  "Abre PaperStock con el enlace https de ngrok o escribe el código.", "error");
+            return;
+        }
+
+        if (typeof Html5Qrcode === "undefined") {
+            decir("No se pudo cargar el lector. Escribe el código en la casilla.", "error");
+            return;
+        }
+
+        decir("Apunta la cámara al código de barras del producto.");
+
+        const F = window.Html5QrcodeSupportedFormats;
+
+        const config = {
+            verbose: false,
+            experimentalFeatures: { useBarCodeDetectorIfSupported: true }
+        };
+
+        if (F) {
+            config.formatsToSupport = [
+                F.EAN_13, F.EAN_8, F.UPC_A, F.UPC_E,
+                F.CODE_128, F.CODE_39, F.ITF, F.QR_CODE
+            ];
+        }
+
+        escaner = new Html5Qrcode("lectorSku", config);
+
+        escaner.start(
+            { facingMode: "environment" },
+            { fps: 10, qrbox: { width: 260, height: 120 } },
+            alLeer,
+            function () {}
+        ).catch(function (err) {
+            escaner = null;
+            decir("No se pudo abrir la cámara (" + err + "). Escribe el código en la casilla.", "error");
+        });
+    }
+
+    btnEscanear.addEventListener("click", iniciar);
+    btnCerrar.addEventListener("click", detener);
+
+    const modalProducto = document.getElementById("modalProducto");
+    if (modalProducto) modalProducto.addEventListener("hidden.bs.modal", detener);
+
+    window.addEventListener("pagehide", detener);
+
+})();
+</script>
+
+{% endmacro %}

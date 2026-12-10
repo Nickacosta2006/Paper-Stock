@@ -1,0 +1,166 @@
+{% extends 'layout.html' %}
+
+{% block titulo %}Reportes{% endblock %}
+
+{% block contenido %}
+<section class="reporte-hoy mb-4">
+    <div>
+        <small>Vendido hoy</small>
+        <div class="importe">{{ hoy.total|moneda }}</div>
+    </div>
+
+    <div class="reporte-hoy-datos">
+        <div class="reporte-hoy-dato">
+            <strong>{{ hoy.facturas }}</strong>
+            Facturas
+        </div>
+
+        <div class="reporte-hoy-dato">
+            <strong>{{ hoy.unidades }}</strong>
+            Productos
+        </div>
+    </div>
+</section>
+
+<div class="card shadow border-0 rounded-4">
+    <div class="card-header bg-success text-white d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <h4 class="mb-0">
+            <i class="bi bi-bar-chart-fill"></i>
+            {{ titulo }}
+        </h4>
+
+        <a href="{{ url_for('reporte_imprimir', periodo=periodo, fecha=fecha, detalle=detalle) }}"
+           target="_blank" class="btn btn-light">
+            <i class="bi bi-printer-fill"></i>
+            Imprimir / PDF
+        </a>
+    </div>
+
+    <div class="card-body">
+        <form id="filtrosReporte" action="{{ url_for('reportes') }}" method="GET"
+              class="row g-3 align-items-end mb-4" onchange="this.submit()">
+            <div class="col-lg-5">
+                <label class="form-label fw-bold">Periodo</label>
+                <div class="btn-group w-100" role="group">
+                    {% for valor, nombre in [('dia', 'Diario'), ('semana', 'Semanal'), ('mes', 'Mensual')] %}
+                    <input type="radio" class="btn-check" name="periodo" id="periodo-{{ valor }}"
+                           value="{{ valor }}" {{ 'checked' if periodo == valor }}>
+                    <label class="btn btn-outline-primary" for="periodo-{{ valor }}">{{ nombre }}</label>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="col-lg-3 col-md-6">
+                <label class="form-label fw-bold" for="fecha">Fecha</label>
+                <input type="date" name="fecha" id="fecha" class="form-control" value="{{ fecha }}">
+            </div>
+
+            <div class="col-lg-4 col-md-6">
+                <label class="form-label fw-bold">Ver por</label>
+                <div class="btn-group w-100" role="group">
+                    {% for valor, nombre in [('productos', 'Productos'), ('facturas', 'Facturas')] %}
+                    <input type="radio" class="btn-check" name="detalle" id="detalle-{{ valor }}"
+                           value="{{ valor }}" {{ 'checked' if detalle == valor }}>
+                    <label class="btn btn-outline-primary" for="detalle-{{ valor }}">{{ nombre }}</label>
+                    {% endfor %}
+                </div>
+            </div>
+        </form>
+
+        <div class="row g-3 mb-4">
+            <div class="col-md-4">
+                <div class="tarjeta-dato">
+                    <div class="icono verde"><i class="bi bi-cash-stack"></i></div>
+                    <div>
+                        <small>Total vendido</small>
+                        <strong>{{ resumen.total|moneda }}</strong>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="tarjeta-dato">
+                    <div class="icono"><i class="bi bi-receipt"></i></div>
+                    <div>
+                        <small>Facturas</small>
+                        <strong>{{ resumen.facturas }}</strong>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="tarjeta-dato">
+                    <div class="icono naranja"><i class="bi bi-box-seam"></i></div>
+                    <div>
+                        <small>Productos vendidos</small>
+                        <strong>{{ resumen.unidades }}</strong>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table table-bordered table-hover align-middle" data-paginar>
+                {% if detalle == 'facturas' %}
+                <thead class="table-primary text-center">
+                    <tr>
+                        <th>Factura</th>
+                        <th>Fecha</th>
+                        <th>Cliente</th>
+                        <th>Vendedor</th>
+                        <th>Productos</th>
+                        <th>Total</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for fila in filas %}
+                    <tr>
+                        <td>
+                            {% if fila[0] %}
+                            <a href="{{ url_for('factura', numero_factura=fila[0]) }}"
+                               class="badge bg-secondary text-decoration-none">{{ fila[0] }}</a>
+                            {% else %}
+                            <span class="text-muted">-</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ fila[1] }}</td>
+                        <td>{{ fila[2] }}</td>
+                        <td>{{ fila[5] }}</td>
+                        <td class="text-center">{{ fila[3] }}</td>
+                        <td class="text-end"><strong class="text-success">{{ fila[4]|moneda }}</strong></td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="6" class="text-center p-4">No hay ventas en este periodo.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+                {% else %}
+                <thead class="table-primary text-center">
+                    <tr>
+                        <th>Producto</th>
+                        <th>Unidades vendidas</th>
+                        <th>Total</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for fila in filas %}
+                    <tr>
+                        <td>{{ fila[0] }}</td>
+                        <td class="text-center">{{ fila[1] }}</td>
+                        <td class="text-end"><strong class="text-success">{{ fila[2]|moneda }}</strong></td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="3" class="text-center p-4">No hay ventas en este periodo.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+                {% endif %}
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

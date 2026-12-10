@@ -1,0 +1,189 @@
+{% extends 'layout.html' %}
+
+{% block titulo %}Proveedores{% endblock %}
+
+{% block contenido %}
+{% set ciudades = proveedores|map(attribute=6)|unique|sort|list %}
+
+<div class="card shadow border-0 rounded-4">
+    <div class="card-header bg-success text-white d-flex justify-content-between align-items-center">
+        <h4 class="mb-0">
+            <i class="bi bi-truck"></i>
+            Proveedores
+        </h4>
+
+        <button class="btn btn-light" data-bs-toggle="modal" data-bs-target="#modalProveedor">
+            <i class="bi bi-plus-circle"></i>
+            Nuevo Proveedor
+        </button>
+    </div>
+
+    <div class="card-body">
+        <div class="row g-3 mb-4">
+            <div class="col-md-6">
+                <div class="tarjeta-dato">
+                    <div class="icono"><i class="bi bi-building"></i></div>
+                    <div>
+                        <small>Proveedores registrados</small>
+                        <strong>{{ proveedores|length }}</strong>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-6">
+                <div class="tarjeta-dato">
+                    <div class="icono naranja"><i class="bi bi-geo-alt-fill"></i></div>
+                    <div>
+                        <small>Ciudades</small>
+                        <strong>{{ ciudades|length }}</strong>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+
+        <div class="prov-grid">
+            {% for proveedor in proveedores %}
+            <article class="prov-card" data-ciudad="{{ proveedor[7] }}">
+                <div class="prov-cabecera">
+                    <div class="prov-avatar">{{ (proveedor[2] or proveedor[1])[:2]|upper }}</div>
+                    <div>
+                        <h5>{{ proveedor[2] }}</h5>
+                        <small>Contacto: {{ proveedor[1] }}</small>
+                    </div>
+                </div>
+
+                <ul class="prov-datos">
+                    <li><i class="bi bi-card-text"></i> NIT {{ proveedor[3] }}</li>
+                    <li><i class="bi bi-telephone-fill"></i> {{ proveedor[4] }}</li>
+                    <li><i class="bi bi-envelope-fill"></i> {{ proveedor[5] }}</li>
+                    <li><i class="bi bi-geo-alt-fill"></i> {{ proveedor[6] }}, {{ proveedor[7] }}</li>
+                </ul>
+
+                <div class="prov-acciones">
+                    <a href="tel:{{ proveedor[4] }}" class="btn btn-outline-primary btn-sm" title="Llamar">
+                        <i class="bi bi-telephone"></i>
+                    </a>
+                    <a href="mailto:{{ proveedor[5] }}" class="btn btn-outline-primary btn-sm" title="Enviar correo">
+                        <i class="bi bi-envelope"></i>
+                    </a>
+                    <a href="{{ url_for('editar_proveedor', id=proveedor[0]) }}"
+                       class="btn btn-warning btn-sm" title="Editar">
+                        <i class="bi bi-pencil"></i>
+                    </a>
+                    <button class="btn btn-danger btn-sm" title="Eliminar"
+                            onclick="confirmarEliminacion('{{ url_for('eliminar_proveedor', id=proveedor[0]) }}', '¿Eliminar proveedor?')">
+                        <i class="bi bi-trash"></i>
+                    </button>
+                </div>
+            </article>
+            {% else %}
+            <div class="prov-vacio">
+                <i class="bi bi-truck fs-1"></i>
+                <h5 class="mt-3">No hay proveedores registrados.</h5>
+            </div>
+            {% endfor %}
+
+            <div class="prov-vacio" id="sinResultados" hidden>
+                <i class="bi bi-search fs-1"></i>
+                <h5 class="mt-3">Ningún proveedor coincide con la búsqueda.</h5>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block modales %}
+<div class="modal fade" id="modalProveedor" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-success text-white">
+                <h5 class="modal-title">
+                    <i class="bi bi-plus-circle"></i>
+                    Nuevo Proveedor
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+
+            <form action="{{ url_for('guardar_proveedor') }}" method="POST">
+                <div class="modal-body">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Nombre del Proveedor</label>
+                            <input type="text" name="nombre" class="form-control" required>
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Empresa</label>
+                            <input type="text" name="empresa" class="form-control"
+                                   placeholder="Ej: Distribuciones ABC" required>
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">NIT</label>
+                            <input type="text" name="nit" class="form-control" required>
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Teléfono</label>
+                            <input type="text" name="telefono" class="form-control" required>
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Correo electrónico</label>
+                            <input type="email" name="correo" class="form-control" required>
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Dirección</label>
+                            <input type="text" name="direccion" class="form-control"
+                                   placeholder="Ej: Cra. 10 # 20-30" required>
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Ciudad</label>
+                            <input type="text" name="ciudad" class="form-control" value="Tunja" required>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-success">
+                        <i class="bi bi-save"></i>
+                        Guardar Proveedor
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const campoBusqueda = document.getElementById("busquedaProveedor");
+    const filtroCiudad = document.getElementById("filtroCiudad");
+    const tarjetas = document.querySelectorAll(".prov-card");
+    const sinResultados = document.getElementById("sinResultados");
+
+    function filtrarProveedores() {
+        const texto = campoBusqueda.value.toLowerCase();
+        const ciudad = filtroCiudad.value;
+        let visibles = 0;
+
+        tarjetas.forEach((tarjeta) => {
+            const coincide = tarjeta.textContent.toLowerCase().includes(texto)
+                && (!ciudad || tarjeta.dataset.ciudad === ciudad);
+
+            tarjeta.style.display = coincide ? "" : "none";
+            visibles += coincide ? 1 : 0;
+        });
+
+        sinResultados.hidden = visibles > 0 || tarjetas.length === 0;
+    }
+
+    campoBusqueda.addEventListener("input", filtrarProveedores);
+    filtroCiudad.addEventListener("change", filtrarProveedores);
+</script>
+{% endblock %}

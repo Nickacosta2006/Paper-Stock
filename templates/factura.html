@@ -1,0 +1,87 @@
+{% extends 'base.html' %}
+
+{% block titulo %}Factura{% endblock %}
+
+{% block cuerpo %}
+<button type="button" class="boton-modo boton-modo-flotante no-imprimir" aria-label="Cambiar modo oscuro">
+    <i class="bi bi-moon-stars-fill"></i>
+</button>
+
+<div class="hoja">
+    <div class="row mb-4">
+        <div class="col-6">
+            <div class="hoja-logo">PAPERSTOCK</div>
+            <p class="text-muted mb-0">Sistema de Gestión de Inventario</p>
+            <p class="text-muted">Papelería</p>
+        </div>
+
+        <div class="col-6 text-end">
+            <div class="hoja-titulo">FACTURA</div>
+            <p class="mb-1"><strong>N°:</strong> {{ numero_factura }}</p>
+            <p><strong>Fecha:</strong> {{ productos[0][5] }}</p>
+        </div>
+    </div>
+
+    <hr>
+
+    <div class="mb-4">
+        <h5>
+            <i class="bi bi-person-fill"></i>
+            Información de la venta
+        </h5>
+        <p class="mb-0"><strong>Vendedor:</strong> {{ vendedor }}</p>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-bordered align-middle">
+            <thead class="table-primary">
+                <tr>
+                    <th>Producto</th>
+                    <th class="text-center">Cantidad</th>
+                    <th class="text-end">Precio Unitario</th>
+                    <th class="text-end">Subtotal</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for producto in productos %}
+                <tr>
+                    <td>{{ producto[1] }}</td>
+                    <td class="text-center">{{ producto[2] }}</td>
+                    <td class="text-end">{{ producto[3]|moneda }}</td>
+                    <td class="text-end"><strong>{{ producto[4]|moneda }}</strong></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="row justify-content-end">
+        <div class="col-md-5">
+            <div class="d-flex justify-content-between border-top pt-3">
+                <span class="hoja-total">TOTAL:</span>
+                <span class="hoja-total text-success">{{ total|moneda }}</span>
+            </div>
+        </div>
+    </div>
+
+    <hr>
+
+    <div class="text-center mt-4">
+        <h5>¡Gracias por su compra!</h5>
+        <p class="text-muted">Conserve esta factura como comprobante de su compra.</p>
+    </div>
+
+    <div class="text-center mt-4 no-imprimir">
+        <button onclick="window.print()" class="btn btn-primary btn-lg me-2">
+            <i class="bi bi-printer-fill"></i>
+            Imprimir factura
+        </button>
+
+        <a href="{{ url_for('ventas') }}" class="btn btn-outline-secondary btn-lg">
+            <i class="bi bi-arrow-left"></i>
+            Volver a ventas
+        </a>
+    </div>
+</div>
+{% endblock %}

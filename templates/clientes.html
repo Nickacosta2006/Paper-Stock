@@ -1,0 +1,225 @@
+{% extends 'layout.html' %}
+
+{% block titulo %}Clientes{% endblock %}
+
+{% block contenido %}
+{% set empresas = clientes|map(attribute=3)|select|unique|list %}
+
+<div class="card shadow border-0 rounded-4">
+    <div class="card-header bg-success text-white d-flex justify-content-between align-items-center">
+        <h4 class="mb-0">
+            <i class="bi bi-people-fill"></i>
+            Clientes
+        </h4>
+
+        <button class="btn btn-light" data-bs-toggle="modal" data-bs-target="#modalCliente">
+            <i class="bi bi-plus-circle"></i>
+            Nuevo Cliente
+        </button>
+    </div>
+
+    <div class="card-body">
+
+        {% if error == 'con_ventas' %}
+        <div class="alert alert-danger" role="alert">
+            <i class="bi bi-exclamation-triangle-fill"></i>
+            No se pudo eliminar el cliente porque ya tiene ventas registradas.
+        </div>
+        {% endif %}
+
+        <div class="row g-3 mb-4">
+            <div class="col-md-6">
+                <div class="tarjeta-dato">
+                    <div class="icono">
+                        <i class="bi bi-people-fill"></i>
+                    </div>
+                    <div>
+                        <small>Clientes registrados</small>
+                        <strong>{{ clientes|length }}</strong>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-6">
+                <div class="tarjeta-dato">
+                    <div class="icono naranja">
+                        <i class="bi bi-building"></i>
+                    </div>
+                    <div>
+                        <small>Empresas registradas</small>
+                        <strong>{{ empresas|length }}</strong>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        
+
+        <div class="prov-grid">
+            {% for cliente in clientes %}
+            <article class="prov-card">
+
+                <div class="prov-cabecera">
+                    <div class="prov-avatar">
+                        {{ (cliente[2] or 'CL')[:2]|upper }}
+                    </div>
+
+                    <div>
+                        <h5>{{ cliente[2] }}</h5>
+                        <small>Documento: {{ cliente[1] }}</small>
+                    </div>
+                </div>
+
+                <ul class="prov-datos">
+                    <li>
+                        <i class="bi bi-building"></i>
+                        {{ cliente[3] or 'Sin empresa registrada' }}
+                    </li>
+                    <li>
+                        <i class="bi bi-telephone-fill"></i>
+                        {{ cliente[4] }}
+                    </li>
+                    <li>
+                        <i class="bi bi-envelope-fill"></i>
+                        {{ cliente[5] }}
+                    </li>
+                </ul>
+
+                <div class="prov-acciones">
+                    <a href="tel:{{ cliente[4] }}"
+                       class="btn btn-outline-primary btn-sm" title="Llamar">
+                        <i class="bi bi-telephone"></i>
+                    </a>
+
+                    <a href="mailto:{{ cliente[5] }}"
+                       class="btn btn-outline-primary btn-sm" title="Enviar correo">
+                        <i class="bi bi-envelope"></i>
+                    </a>
+
+                    <a href="{{ url_for('historial_cliente', id=cliente[0]) }}"
+                       class="btn btn-info btn-sm text-white" title="Ver historial">
+                        <i class="bi bi-eye"></i>
+                    </a>
+
+                    <a href="{{ url_for('editar_cliente', id=cliente[0]) }}"
+                       class="btn btn-warning btn-sm" title="Editar">
+                        <i class="bi bi-pencil"></i>
+                    </a>
+
+                    <button class="btn btn-danger btn-sm" title="Eliminar"
+                            onclick="confirmarEliminacion('{{ url_for('eliminar_cliente', id=cliente[0]) }}', '¿Eliminar cliente?')">
+                        <i class="bi bi-trash"></i>
+                    </button>
+                </div>
+
+            </article>
+            {% else %}
+            <div class="prov-vacio">
+                <i class="bi bi-people fs-1"></i>
+                <h5 class="mt-3">No hay clientes registrados.</h5>
+            </div>
+            {% endfor %}
+
+            <div class="prov-vacio" id="sinResultados" hidden>
+                <i class="bi bi-search fs-1"></i>
+                <h5 class="mt-3">Ningún cliente coincide con la búsqueda.</h5>
+            </div>
+        </div>
+
+    </div>
+</div>
+{% endblock %}
+
+{% block modales %}
+<div class="modal fade" id="modalCliente" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+
+            <div class="modal-header bg-success text-white">
+                <h5 class="modal-title">
+                    <i class="bi bi-person-plus"></i>
+                    Nuevo Cliente
+                </h5>
+
+                <button type="button" class="btn-close btn-close-white"
+                        data-bs-dismiss="modal"></button>
+            </div>
+
+            <form action="{{ url_for('guardar_cliente') }}" method="POST">
+                <div class="modal-body">
+                    <div class="row">
+
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Documento</label>
+                            <input type="text" name="documento" class="form-control"
+                                   placeholder="Ej: 1234567890" required>
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Nombre del Cliente</label>
+                            <input type="text" name="nombre" class="form-control"
+                                   placeholder="Nombre completo" required>
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Empresa</label>
+                            <input type="text" name="empresa" class="form-control"
+                                   placeholder="Ej: Papelería ABC">
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Teléfono</label>
+                            <input type="text" name="telefono" class="form-control"
+                                   placeholder="Número de teléfono" required>
+                        </div>
+
+                        <div class="col-md-12 mb-3">
+                            <label class="form-label">Correo electrónico</label>
+                            <input type="email" name="correo" class="form-control"
+                                   placeholder="correo@ejemplo.com" required>
+                        </div>
+
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary"
+                            data-bs-dismiss="modal">
+                        Cancelar
+                    </button>
+
+                    <button type="submit" class="btn btn-success">
+                        <i class="bi bi-save"></i>
+                        Guardar Cliente
+                    </button>
+                </div>
+            </form>
+
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const campoBusqueda = document.getElementById("busquedaCliente");
+    const tarjetas = document.querySelectorAll(".prov-card");
+    const sinResultados = document.getElementById("sinResultados");
+
+    function filtrarClientes() {
+        const texto = campoBusqueda.value.toLowerCase();
+        let visibles = 0;
+
+        tarjetas.forEach((tarjeta) => {
+            const coincide = tarjeta.textContent.toLowerCase().includes(texto);
+
+            tarjeta.style.display = coincide ? "" : "none";
+            visibles += coincide ? 1 : 0;
+        });
+
+        sinResultados.hidden = visibles > 0 || tarjetas.length === 0;
+    }
+
+    campoBusqueda.addEventListener("input", filtrarClientes);
+</script>
+{% endblock %}

@@ -1,0 +1,33 @@
+{% extends 'layout.html' %}
+{% from 'modulos.html' import modulos %}
+
+{% block titulo %}Inicio{% endblock %}
+
+{% block principal %}
+<main class="contenido">
+    <section class="bienvenida">
+        <h2>Bienvenidos al Sistema PaperStock</h2>
+        <p>Inventario preciso, papelería imparable.</p>
+    </section>
+
+    <section class="logoo">
+        <img src="{{ url_for('static', filename='logoo.png') }}" alt="PaperStock">
+    </section>
+
+    <section class="buscador">
+        <input type="text" id="busqueda" placeholder="Buscar módulo...">
+    </section>
+
+      {% set solo_admin = ['proveedores', 'clientes', 'reportes', 'usuarios'] %}
+    <nav class="menu container">
+        {% for ruta, nombre, icono, rutas in modulos %}
+        {% if rol == "administrador" or ruta not in solo_admin %}
+        <a href="{{ url_for(ruta) }}" class="btn btn-primary modulo">
+            <i class="bi {{ icono }} me-2"></i> {{ nombre }}
+        </a>
+        {% endif %}
+        {% endfor %}
+    </nav>
+    </nav>
+</main>
+{% endblock %}

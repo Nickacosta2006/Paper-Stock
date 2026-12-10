@@ -1,0 +1,231 @@
+{% extends 'layout.html' %}
+
+{% block titulo %}Usuarios{% endblock %}
+
+{% block contenido %}
+{% set encargados_activos = usuarios|selectattr(3, 'equalto', 'encargado')|selectattr(6, 'equalto', 1)|list|length %}
+{% set desactivados = usuarios|selectattr(6, 'equalto', 0)|list|length %}
+
+<div class="card shadow border-0 rounded-4">
+    <div class="card-header bg-success text-white d-flex justify-content-between align-items-center">
+        <h4 class="mb-0">
+            <i class="bi bi-person-gear"></i>
+            Usuarios
+        </h4>
+
+        <button class="btn btn-light" data-bs-toggle="modal" data-bs-target="#modalUsuario">
+            <i class="bi bi-person-plus-fill"></i>
+            Nuevo Usuario
+        </button>
+    </div>
+
+    <div class="card-body">
+        {% if error == 'con_ventas' %}
+        <div class="alert alert-danger" role="alert">
+            <i class="bi bi-exclamation-triangle-fill"></i>
+            No se puede eliminar este usuario porque ya tiene ventas registradas. Puedes desactivarlo para quitarle el acceso.
+        </div>
+        {% endif %}
+
+        <div class="row g-3 mb-4">
+            <div class="col-md-4">
+                <div class="tarjeta-dato">
+                    <div class="icono"><i class="bi bi-people-fill"></i></div>
+                    <div>
+                        <small>Usuarios registrados</small>
+                        <strong>{{ usuarios|length }}</strong>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="tarjeta-dato">
+                    <div class="icono verde"><i class="bi bi-person-check-fill"></i></div>
+                    <div>
+                        <small>Encargados activos</small>
+                        <strong>{{ encargados_activos }}</strong>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="tarjeta-dato">
+                    <div class="icono naranja"><i class="bi bi-person-slash"></i></div>
+                    <div>
+                        <small>Cuentas desactivadas</small>
+                        <strong>{{ desactivados }}</strong>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-3 mb-4">
+            <div class="col-md-8">
+                <input type="text" id="busquedaUsuario" class="form-control form-control-lg"
+                       placeholder="Buscar por nombre o correo...">
+            </div>
+
+            <div class="col-md-4">
+                <select id="filtroRol" class="form-select form-select-lg">
+                    <option value="">Todos</option>
+                    <option value="administrador">Administradores</option>
+                    <option value="encargado">Encargados</option>
+                    <option value="desactivado">Desactivados</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="prov-grid">
+            {% for u in usuarios %}
+            <article class="prov-card" data-rol="{{ u[3] }}" data-activo="{{ u[6] }}"
+                     {% if u[6] != 1 %}style="opacity:.65"{% endif %}>
+                <div class="prov-cabecera">
+                    <div class="prov-avatar">{{ u[1][:2]|upper }}</div>
+                    <div>
+                        <h5>{{ u[1] }}</h5>
+                        <small>
+                            <span class="badge {{ 'bg-danger' if u[3] == 'administrador' else 'bg-info' }}">{{ u[3] }}</span>
+                            <span class="badge {{ 'bg-success' if u[6] == 1 else 'bg-secondary' }}">
+                                {{ 'Activo' if u[6] == 1 else 'Desactivado' }}
+                            </span>
+                        </small>
+                    </div>
+                </div>
+
+                <ul class="prov-datos">
+                    <li><i class="bi bi-envelope-fill"></i> {{ u[2] }}</li>
+                    <li><i class="bi bi-receipt"></i> {{ u[4] }} factura{{ 's' if u[4] != 1 }}</li>
+                    <li><i class="bi bi-cash-stack"></i> {{ u[5]|moneda }} vendidos</li>
+                </ul>
+
+                <div class="prov-acciones">
+                    <a href="{{ url_for('historial_usuario', id=u[0]) }}"
+                       class="btn btn-outline-primary btn-sm" title="Ver ventas">
+                        <i class="bi bi-receipt"></i>
+                    </a>
+
+                    <a href="{{ url_for('editar_usuario', id=u[0]) }}"
+                       class="btn btn-warning btn-sm" title="Editar">
+                        <i class="bi bi-pencil"></i>
+                    </a>
+
+                    {% if u[0] != mi_id %}
+                    {% if u[6] == 1 %}
+                    <a href="{{ url_for('cambiar_estado_usuario', id=u[0]) }}"
+                       class="btn btn-secondary btn-sm" title="Desactivar">
+                        <i class="bi bi-person-slash"></i>
+                    </a>
+                    {% else %}
+                    <a href="{{ url_for('cambiar_estado_usuario', id=u[0]) }}"
+                       class="btn btn-success btn-sm" title="Activar">
+                        <i class="bi bi-person-check"></i>
+                    </a>
+                    {% endif %}
+
+                    {% if u[4] == 0 %}
+                    <button class="btn btn-danger btn-sm" title="Eliminar"
+                            onclick="confirmarEliminacion('{{ url_for('eliminar_usuario', id=u[0]) }}', '¿Eliminar usuario?')">
+                        <i class="bi bi-trash"></i>
+                    </button>
+                    {% endif %}
+                    {% endif %}
+                </div>
+            </article>
+            {% else %}
+            <div class="prov-vacio">
+                <i class="bi bi-people fs-1"></i>
+                <h5 class="mt-3">No hay usuarios registrados.</h5>
+            </div>
+            {% endfor %}
+
+            <div class="prov-vacio" id="sinResultados" hidden>
+                <i class="bi bi-search fs-1"></i>
+                <h5 class="mt-3">Ningún usuario coincide con la búsqueda.</h5>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block modales %}
+<div class="modal fade" id="modalUsuario" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-success text-white">
+                <h5 class="modal-title">
+                    <i class="bi bi-person-plus-fill"></i>
+                    Nuevo Usuario
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+
+            <form action="{{ url_for('crear_usuario') }}" method="POST">
+                <div class="modal-body">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Nombre</label>
+                            <input type="text" name="nombre" class="form-control" required>
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Rol</label>
+                            <select name="rol" class="form-select" required>
+                                <option value="encargado" selected>Encargado</option>
+                                <option value="administrador">Administrador</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Correo electrónico</label>
+                            <input type="email" name="correo" class="form-control" required>
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Contraseña</label>
+                            <input type="password" name="password" class="form-control"
+                                   placeholder="Mínimo 6 caracteres" minlength="6" required>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-success">
+                        <i class="bi bi-save"></i>
+                        Crear Usuario
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const campoBusqueda = document.getElementById("busquedaUsuario");
+    const filtroRol = document.getElementById("filtroRol");
+    const tarjetas = document.querySelectorAll(".prov-card");
+    const sinResultados = document.getElementById("sinResultados");
+
+    function filtrarUsuarios() {
+        const texto = campoBusqueda.value.toLowerCase();
+        const filtro = filtroRol.value;
+        let visibles = 0;
+
+        tarjetas.forEach((tarjeta) => {
+            const coincideFiltro = !filtro
+                || (filtro === "desactivado" ? tarjeta.dataset.activo !== "1" : tarjeta.dataset.rol === filtro);
+            const coincide = tarjeta.textContent.toLowerCase().includes(texto) && coincideFiltro;
+
+            tarjeta.style.display = coincide ? "" : "none";
+            visibles += coincide ? 1 : 0;
+        });
+
+        sinResultados.hidden = visibles > 0 || tarjetas.length === 0;
+    }
+
+    campoBusqueda.addEventListener("input", filtrarUsuarios);
+    filtroRol.addEventListener("change", filtrarUsuarios);
+</script>
+{% endblock %}

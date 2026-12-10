@@ -1,0 +1,35 @@
+{% extends 'base.html' %}
+
+{% block titulo %}Registro{% endblock %}
+
+{% block cuerpo %}
+<button type="button" class="boton-modo boton-modo-flotante" aria-label="Cambiar modo oscuro">
+    <i class="bi bi-moon-stars-fill"></i>
+</button>
+
+<div class="contenedor-formulario">
+    <form action="{{ url_for('registro') }}" method="POST" class="formulario">
+        <h2>Registro</h2>
+
+        {% if cupo_lleno %}
+        <p class="aviso">Ya se alcanzó el límite de usuarios registrados.</p>
+        {% else %}
+        <input type="text" name="nombre" placeholder="Nombre"
+               autocomplete="name" required>
+
+        <input type="email" name="correo" placeholder="Correo"
+               autocomplete="username" required>
+
+        <input type="password" name="password" placeholder="Contraseña (mínimo 6 caracteres)"
+               minlength="6" autocomplete="new-password" required>
+
+        <button type="submit" class="btn btn-success">
+            <i class="bi bi-person-plus-fill"></i>
+            Registrarse
+        </button>
+        {% endif %}
+
+        <a href="{{ url_for('inicio') }}" class="volver">Volver</a>
+    </form>
+</div>
+{% endblock %}
